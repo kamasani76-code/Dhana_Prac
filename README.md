@@ -1,35 +1,45 @@
-# FHIR RAG + AI Agent | Healthcare | CVS Health Style
+# FHIR RAG + AI Agent - CVS Health / Aetna Style
 
-Built a HIPAA-aware FHIR RAG + Agent that answers patient & claim questions from FHIR data with source citations, no hallucination.
+AI Agent that answers healthcare questions from FHIR data. No hallucination. Every answer has a Source.
 
-## What I Built
-- Stored FHIR Patient + Claim + Observation in SQLite
-- Created embeddings (384-dim) + FAISS Index
-- Semantic Search: "sugar" -> Diabetes, "high BP" -> Hypertension, "inhaler" -> Asthma
-- **LLM Layer:** Gemini 3.8 Flash - Answers ONLY from FHIR data, else "I don't know"
-- **Agent Layer:** Routes question to correct tool - Patient History vs Claim Checker
+## What It Does
 
-## Results
-- Total Claims: $2500
-- RAG Test: 3/3 Pass (SQL fails all 3)
-- **Example:** "Who has sugar?" -> "John Doe has Diabetes, Blood Sugar 180 mg/dL. Source: Patient/101, Observation/obs-101"
-- **Example:** "Why claim denied?" -> Agent -> Claim Checker -> Explains from Claim resource
+| Question | Tool Used | Answer |
+| :--- | :--- | :--- |
+| who has sugar? | Patient History Search (RAG) | Blood Sugar 180 mg/dL, Diabetes - Source: obs-101 |
+| why claim denied? | Claim Checker (SQL) | Claim 304 Denied - Reason: Prior Auth Missing - Source: Claim/304 |
+| show all claims | Claim Checker (SQL) | 4 claims - 301 Approved, 304 Denied |
 
-## Agent Tools
-1. **Patient History Search** - Patient + Observation lookup
-2. **Claim Checker** - Claim denial reasoning
+## Tools
 
-## Key Design Decisions
-- **Grounding:** LLM answers ONLY from FHIR data, no hallucination
-- **Source Citation:** Every answer cites Patient / Observation / Claim ID
-- **PHI Safety:** No PHI sent without masking, API key via .env
+**1. Patient History Search (RAG)**
+- FAISS vector search + Gemini LLM
+- Searches patients, observations, conditions
 
-## Tech
-Python, SQLite, FHIR R4, FAISS, Google Gemini 3.8 Flash, RAG, Agent Tool Routing
+**2. Claim Checker (SQL Tool)**
+- Direct query on `claims` table in `fhir_aetna.db`
+- Returns claim status + denied reason
 
-## How to Run
+**Agent Router:** Question batti correct tool ni choose chesthundi.
+
+## Project Structure
+fhir_rag/
+├── agent.py - Agent Router + Claim Checker Tool
+├── llm_answer.py - RAG: FAISS + Gemini
+├── add_denied_claim.py - Test Data: Denied Claim 304
+├── fhir_aetna.db - SQLite DB (not in git)
+└── .gitignore
+
+## Setup
+
 ```bash
-python3 fhir_db.py
-python3 rag_search.py
-python3 llm_answer.py
-python3 agent.py
+# 1. Install
+pip install google-genai faiss-cpu sqlite3
+
+# 2. Set API Key - Never hardcode
+export GEMINI_API_KEY="your_key_here"
+
+# 3. Run Agent
+python agent.py
+SecurityNo API keys in code - Uses os.environ.get("GEMINI_API_KEY").gitignore protects .env, *.dbGitHub Push Protection enabled
+TechPython, SQLite, FAISS, Gemini, FHIR R2
