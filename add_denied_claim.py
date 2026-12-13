@@ -8,7 +8,7 @@ cur = conn.cursor()
 cur.execute("PRAGMA table_info(claims)")
 print("Columns:", cur.fetchall())
 
-# Denied Claim - John Doe - Prior Auth Missing
+# Denied Claim - John Doe - Prior Auth Missing--its ok
 denied = {
     "resourceType": "Claim",
     "id": "304",

@@ -2,7 +2,7 @@
 import sqlite3
 from google import genai
 
-client = genai.Client(api_key="PASTE YOUR API KEY HERE")
+client = genai.Client(api_key="PASTE_YOUR_API_KEY_HERE")  # Replace with
 
 def search_fhir_local(question):
     conn = sqlite3.connect("fhir_aetna.db")
