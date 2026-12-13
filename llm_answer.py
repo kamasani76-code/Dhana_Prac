@@ -1,35 +1,77 @@
-# llm_answer.py - FIXED - Reads from fhir_aetna.db (SQLite)
+# llm_answer.py - REAL RAG with FAISS Vector DB
 import sqlite3
+import os
+import numpy as np
+import faiss
 from google import genai
 
-client = genai.Client(api_key="PASTE_YOUR_API_KEY_HERE")  # Replace with
+# API Key - Code lo vaddu - Env Var nunchi
+client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
-def search_fhir_local(question):
+# FAISS Index - Global - Okasari build chestham
+_index = None
+_chunks = []
+
+def get_embedding(text):
+    """Text -> Vector - Gemini Embedding"""
+    res = client.models.embed_content(
+        model="gemini-embedding-001",
+        contents=text
+    )
+    # Gemini embedding - values list
+    vec = np.array(res.embeddings[0].values, dtype="float32")
+    return vec
+
+def build_faiss_index():
+    """DB nunchi data teeskoni - FAISS lo pettam"""
+    global _index, _chunks
+    if _index is not None:
+        return _index, _chunks
+
     conn = sqlite3.connect("fhir_aetna.db")
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
 
-    # Tables em unnayo chuddam
     cur.execute("SELECT name FROM sqlite_master WHERE type='table'")
     tables = [r[0] for r in cur.fetchall()]
-    print(f"Tables found: {tables}")
 
-    results = []
-    q_words = [w for w in question.lower().split() if len(w) > 3]
-
+    _chunks = []
     for table in tables:
-        try:
-            cur.execute(f"SELECT * FROM {table}")
-            rows = cur.fetchall()
-            for row in rows:
-                text = str(dict(row)).lower()
-                if any(w in text for w in q_words) or "diabetes" in text and "sugar" in question.lower():
-                    results.append(f"{table}: {dict(row)}")
-        except Exception as e:
-            print(f"Skip {table}: {e}")
-
+        cur.execute(f"SELECT * FROM {table}")
+        for row in cur.fetchall():
+            _chunks.append(f"{table}: {dict(row)}")
     conn.close()
-    return results[:5] if results else ["No matching FHIR data found in DB"]
+
+    print(f"Building FAISS Index for {len(_chunks)} chunks...")
+
+    # Prathi chunk ki embedding
+    vectors = []
+    for chunk in _chunks:
+        vec = get_embedding(chunk)
+        vectors.append(vec)
+
+    vectors = np.array(vectors, dtype="float32")
+    dim = vectors.shape[1]
+
+    # FAISS Index - L2 Distance
+    _index = faiss.IndexFlatL2(dim)
+    _index.add(vectors)
+    print(f"FAISS Index Ready - { _index.ntotal } vectors")
+    return _index, _chunks
+
+def search_fhir_local(question):
+    """FAISS Vector Search - Keyword Kaadu - Meaning tho Search"""
+    index, chunks = build_faiss_index()
+    q_vec = get_embedding(question)
+    q_vec = np.array([q_vec], dtype="float32")
+
+    # Top 3 similar chunks
+    distances, indices = index.search(q_vec, 3)
+    results = []
+    for i in indices[0]:
+        if i < len(chunks):
+            results.append(chunks[i])
+    return results if results else ["No matching FHIR data found in DB"]
 
 def ask_rag(question):
     retrieved = search_fhir_local(question)
@@ -47,15 +89,16 @@ FHIR DATA:
 QUESTION: {question}
 """
     res = client.models.generate_content(
-        model="gemini-3.8-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt
     )
     return res.text
 
 if __name__ == "__main__":
-    print("=== FHIR RAG + LLM Ready (SQLite) ===")
+    print("=== FHIR RAG + FAISS + LLM Ready ===")
     while True:
         q = input("\nQuestion (exit to stop): ")
-        if q.lower() == "exit": break
+        if q.lower() == "exit":
+            break
         print("\n--- LLM ANSWER ---")
         print(ask_rag(q))
