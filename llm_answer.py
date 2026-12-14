@@ -3,6 +3,8 @@ import sqlite3
 import os
 import numpy as np
 import faiss
+from dotenv import load_dotenv
+load_dotenv()
 from google import genai
 
 # API Key - Code lo vaddu - Env Var nunchi
