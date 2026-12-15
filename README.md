@@ -4,10 +4,11 @@ AI Agent that answers healthcare questions from FHIR data. No hallucination. Eve
 
 ## What It Does
 
-| Question | Tool Used | Answer |
-| :--- | :--- | :--- |
+| Question       | Tool Used | Answer |
 | Who has sugar? | Patient History Search (RAG) | Blood Sugar 180 mg/dL, Diabetes - Source: obs-101 |
+
 | Why claim denied? | Claim Checker (SQL) | Claim 304 Denied - Reason: Prior Auth Missing - Source: Claim/304 |
+
 | Show all claims | Claim Checker (SQL) | 4 claims - 301 Approved, 304 Denied |
 
 ## Tools
@@ -125,6 +126,57 @@ PV1|1|I|WARD^102^BED2||||DOCTOR^SMITH
 | Problem                | Fix                                         |
 | `NoClassDefFoundError` | Don't use Database Writer. Use JavaScript Writer. |
 | `Deployed Channels: 0` | Save Changes first, then Deploy Channel |
+
+
+## X12 837 / 835 - Claims
+
+End-to-End Claims Flow: Hospital -> Aetna
+
+| File | Description |
+| --- | --- |
+| `claim_to_837.py` | Converts Claim 301 to X12 837 - Creates a Claim File |
+| `claim_301.837` | Real 837 File - CLM*301*1250 - Diabetes E11 |
+| `claim_304_835.py` | Creates Aetna Reply - X12 835 - Denied Claim |
+| `claim_304.835` | Real 835 File - CLP*304 - CAS*CO*197 - Prior Auth Missing |
+| `parse_835.py` | Parses 835 File and Updates Claim Status in DB |
+
+### How To Run
+
+```bash
+python3 claim_to_837.py
+cat claim_301.837
+
+python3 claim_304_835.py
+cat claim_304.835
+
+python3 parse_835.py
+```
+## Full Flow
+Hospital -> 837 (Claim 301 - $1250) -> Aetna -> 835 (Claim 304 - Denied) -> Parser -> fhir_aetna.db Updated
+
+## Key Codes
+
+Code              | Meaning
+CAS*CO*197        | Prior Auth Missing
+CLP*304*1*1250*0  | Claim 304 - Claimed $1250 - Paid $0 - Denied
+HI*ABK:E11        | Diabetes - ICD-10
+SV1*HC:83036      | Blood Sugar Test - CPT
+
+## Docker
+Run the project in Docker - Works the same on any machine.
+docker build -t fhir-rag-app .
+docker run -it fhir-rag-app
+
+## Files
+
+File              | Description
+Dockerfile        | Python 3.11 + FAISS + Gemini - Image
+.dockerignore     | Excludes *.db, .env from Docker build
+claim_to_837.py   | Converts Claim 301 to X12 837 - Creates a Claim File
+claim_301.837     | Real 837 File - CLM*301*1250 - Diabetes E11
+claim_304_835.py  | Creates Aetna Reply - X12 835 - Denied Claim
+claim_304.835     | Real 835 File - CLP*304 - CAS*CO*197 - Prior Auth Missing
+parse_835.py      | Parses 835 File and Updates Claim Status in DB
 
 ## Author
 **Dhana Kamasani**
