@@ -167,6 +167,10 @@ Run the project in Docker - Works the same on any machine.
 docker build -t fhir-rag-app .
 docker run -it fhir-rag-app
 
+docker build -t fhir-rag-app .
+docker run -v $(pwd)/fhir_aetna.db:/app/fhir_aetna.db -p 8000:8000 fhir-rag-app
+
+
 ## Files
 
 File              | Description
@@ -177,6 +181,40 @@ claim_301.837     | Real 837 File - CLM*301*1250 - Diabetes E11
 claim_304_835.py  | Creates Aetna Reply - X12 835 - Denied Claim
 claim_304.835     | Real 835 File - CLP*304 - CAS*CO*197 - Prior Auth Missing
 parse_835.py      | Parses 835 File and Updates Claim Status in DB
+
+
+## FastAPI
+
+Endpoint                    | What
+GET /                       | API Running Check
+GET /health                 | Health Check
+GET /claims                 | All 4 Claims
+GET /claims/301             | Claim 301 - Approved - $1250
+GET /claims/302             | Claim 302 - Ram Kumar - $800
+GET /claims/303             | Claim 303 - Sita Sharma - $450
+GET /claims/304             | Single Claim - Denied - Prior Auth Missing
+GET /ask?q=why claim denied | Agent Router - Claim Checker
+GET /ask?q=who has sugar    | Agent Router - Patient History RAG
+GET /docs                   | Swagger UI - Try it out
+GET /openapi.json           | OpenAPI Spec
+GET /redoc                  | ReDoc UI
+
+## How To Run FastAPI
+
+pip3 install fastapi uvicorn
+uvicorn api:app --reload --port 8000
+
+## Swagger UI
+
+http://127.0.0.1:8000/docs
+
+## Note - DB File
+
+fhir_aetna.db is not in git (.gitignore). On another machine, copy the DB file manually or the /claims endpoint will error.
+
+scp fhir_aetna.db user@other-machine:/path/to/fhir_rag/
+
+
 
 ## Author
 **Dhana Kamasani**
