@@ -1,0 +1,6 @@
+__pycache__
+*.db
+*.pyc
+.git
+mirth_output/
+.env
