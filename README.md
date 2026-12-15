@@ -6,9 +6,9 @@ AI Agent that answers healthcare questions from FHIR data. No hallucination. Eve
 
 | Question | Tool Used | Answer |
 | :--- | :--- | :--- |
-| who has sugar? | Patient History Search (RAG) | Blood Sugar 180 mg/dL, Diabetes - Source: obs-101 |
-| why claim denied? | Claim Checker (SQL) | Claim 304 Denied - Reason: Prior Auth Missing - Source: Claim/304 |
-| show all claims | Claim Checker (SQL) | 4 claims - 301 Approved, 304 Denied |
+| Who has sugar? | Patient History Search (RAG) | Blood Sugar 180 mg/dL, Diabetes - Source: obs-101 |
+| Why claim denied? | Claim Checker (SQL) | Claim 304 Denied - Reason: Prior Auth Missing - Source: Claim/304 |
+| Show all claims | Claim Checker (SQL) | 4 claims - 301 Approved, 304 Denied |
 
 ## Tools
 
@@ -28,104 +28,48 @@ fhir_rag/
 ├── llm_answer.py - RAG: FAISS + Gemini
 ├── add_denied_claim.py - Test Data: Denied Claim 304
 ├── fhir_aetna.db - SQLite DB (not in git)
-└── .gitignore
-
+└── .gitignorejavascript
 ## Setup
 
 ```bash
 # 1. Install
-pip install google-genai faiss-cpu sqlite3
+pip install google-genai faiss-cpu sentence-transformers
 
 # 2. Set API Key - Never hardcode
 export GEMINI_API_KEY="your_key_here"
 
 # 3. Run Agent
-python agent.py
-SecurityNo API keys in code - Uses os.environ.get("GEMINI_API_KEY").gitignore protects .env, *.dbGitHub Push Protection enabled
-TechPython, SQLite, FAISS, Gemini, FHIR R2
-
-# FHIR Interoperability + RAG + AI Agent
-
+python3 agent.pySecurity
+No API keys in code - Uses os.environ.get("GEMINI_API_KEY").gitignore protects .env, *.dbGitHub Push Protection enabledTech
+Python, SQLite, FAISS, Gemini, FHIR R4
+FHIR Interoperability + RAG + AI Agent
 11+ Years - CVS Health / Aetna - Healthcare - Remote - India
-
-## Track 2 - FHIR Interoperability Labs - HAPI FHIR R4
-
-| Lab | What | Live ID |
-| --- | --- | --- |
-| Lab 1 | Patient + Observation Create + Read - LOINC 2339-0 | Patient 1148642 |
-| Lab 2 | HL7 v2 ORU^R01 -> FHIR - PID->Patient, OBX->Observation | Patient 1148644 |
-| Lab 3 | SMART on FHIR - OAuth2 Scopes, Token Flow | launch/patient, patient/Patient.read |
-| Lab 4 | Bulk $export - NDJSON - Population Health | bulk_export_patient.ndjson |
-| Lab 5 | Validation - OperationOutcome - 400/404/422 | Error Handling |
-
-Run: `python3 lab1_fhir.py`
-
-Server: https://hapi.fhir.org/baseR4
-
-## FHIR RAG + AI Agent
-
-- Patient History via FAISS Vector Search
-- Claim Checker via SQL - Exact Amount, Status
-- Router Agent decides Tool
-- Answer ONLY from Context + Source Citation obs-101 / Claim-304
-
-## Skills
+Track 2 - FHIR Interoperability Labs - HAPI FHIR R4LabWhatLive IDLab 1Patient + Observation Create + Read - LOINC 2339-0Patient 1148642Lab 2HL7 v2 ORU^R01 -> FHIR - PID -> Patient, OBX -> ObservationPatient 1148644Lab 3SMART on FHIR - OAuth2 Scopes, Token Flowlaunch/patient, patient/Patient.readLab 4Bulk $export - NDJSON - Population Health | bulk_export_patient.ndjsonLab 5Validation - OperationOutcome - 400/404/422Error HandlingRun:bashpython3 lab1_fhir.pyServer: https://hapi.fhir.org/baseR4
+FHIR RAG + AI Agent
+Patient History via FAISS Vector SearchClaim Checker via SQL - Exact Amount, StatusRouter Agent decides ToolAnswer ONLY from Context + Source Citation obs-101 / Claim-304Skills
 FHIR R4, HL7 v2, SMART on FHIR, API Connect, IIB/ACE, DataPower, MQ, Python, SQL, FAISS, RAG, HIPAA, X12 837/835
-15--Dec-2026
-
-# 🏥 FHIR RAG - Healthcare AI Pipeline
-
-End-to-End Healthcare Data Pipeline: **HL7 -> Mirth Connect -> SQLite FHIR DB -> FAISS RAG -> AI Agent**
-
+🏥 FHIR RAG - Healthcare AI Pipeline
+End-to-End Healthcare Data Pipeline: HL7 -> Mirth Connect -> SQLite FHIR DB -> FAISS RAG -> AI Agent
 Built on MacBook Air - Python + Mirth Connect + SQLite + FAISS
-
----
-
-## 🎯 What This Project Does
-
-1.  **Send HL7 ADT^A01 Message** via MLLP
-2.  **Mirth Connect** receives it on port `6661`
-3.  **JavaScript Writer** in Mirth writes it to `mirth_output/output.hl7`
-4.  **Python** parses HL7 and inserts patient into SQLite FHIR DB
-5.  **RAG** loads patients from DB, creates FAISS embeddings
-6.  **AI Agent** answers Patient History + Claim questions using Tools
-
----
-
-## 🏗️ Architecture
-
-send_hl7.pyMLLP (Port 6661)v
-Mirth Connect [HL7_to_Database Channel]JavaScript Writerv
-mirth_output/output.hl7mirth_to_db.pyv
+🎯 What This Project Does
+Send HL7 ADT^A01 Message via MLLPMirth Connect receives it on port 6661JavaScript Writer in Mirth writes it to mirth_output/output.hl7Python parses HL7 and inserts patient into SQLite FHIR DBRAG loads patients from DB, creates FAISS embeddingsAI Agent answers Patient History + Claim questions using Tools🏗️ Architecturejavascriptsend_hl7.py
+    |
+    | MLLP (Port 6661)
+    v
+Mirth Connect [HL7_to_Database Channel]
+    |
+    | JavaScript Writer
+    v
+mirth_output/output.hl7
+    |
+    | mirth_to_db.py
+    v
 fhir_aetna.db (SQLite)
     |
     +--> all_patients.py
     +--> rag_search.py (FAISS + SentenceTransformer)
-    +--> agent.py (Patient History + Claim Checker Tools)javascript
----
-
-## 📁 Project Structure
-
-| File | What It Does |
-| --- | --- |
-| `send_hl7.py` | Sends HL7 ADT^A01 message to Mirth via MLLP |
-| `mirth_to_db.py` | Parses `mirth_output/output.hl7` and inserts into DB |
-| `fhir_db.py` | SQLite DB setup |
-| `all_patients.py` | Lists all patients from DB |
-| `search_patient.py` | Search patient by name / ID |
-| `rag_search.py` | RAG - FAISS search over patients |
-| `agent.py` | AI Agent - Patient History + Claim Checker |
-| `fhir_aetna.db` | SQLite FHIR Database |
-| `mirth_output/` | Output folder for Mirth |
-
----
-
-## ⚙️ Setup
-
-### 1. Install Dependencies
-
-```bash
-pip install sentence-transformers faiss-cpu hl72. Start Mirth Connectbash# Mirth Administrator - Open Channel HL7_to_Database
+    +--> agent.py (Patient History + Claim Checker Tools)📁 Project StructureFileWhat It Doessend_hl7.pySends HL7 ADT^A01 message to Mirth via MLLPmirth_to_db.pyParses mirth_output/output.hl7 and inserts into DBfhir_db.pySQLite DB setupall_patients.pyLists all patients from DBsearch_patient.pySearch patient by name / IDrag_search.pyRAG - FAISS search over patientsagent.pyAI Agent - Patient History + Claim Checkerfhir_aetna.dbSQLite FHIR Databasemirth_output/Output folder for Mirth⚙️ Setup
+1. Install Dependenciesbashpip install sentence-transformers faiss-cpu hl72. Start Mirth Connectbash# Mirth Administrator - Open Channel HL7_to_Database
 # Source: MLLP Listener - Port 6661
 # Destination: JavaScript WriterMirth Destination - JavaScript Writer Code:javascriptvar dir = new java.io.File("/Users/dhana/fhir_rag/mirth_output");
 if (!dir.exists()) dir.mkdirs();
